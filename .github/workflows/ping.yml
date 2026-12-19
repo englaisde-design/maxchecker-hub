@@ -1,0 +1,58 @@
+name: Ping MaxChecker
+
+on:
+  schedule:
+    # Toutes les 5 minutes
+    - cron: '*/5 * * * *'
+  workflow_dispatch: # Permet de lancer manuellement
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Ping iFastNet
+        id: ping_ifast
+        run: |
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'https://maxchecker.cc.nf/' || echo '000')
+          echo "code=$CODE" >> $GITHUB_OUTPUT
+          if [ "$CODE" = "200" ]; then
+            echo "status=ok" >> $GITHUB_OUTPUT
+          else
+            echo "status=blocked" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Ping AlwaysData
+        id: ping_always
+        run: |
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 'https://maxchecker.alwaysdata.net/a/' || echo '000')
+          echo "code=$CODE" >> $GITHUB_OUTPUT
+          if [ "$CODE" = "200" ]; then
+            echo "status=ok" >> $GITHUB_OUTPUT
+          else
+            echo "status=blocked" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Update status.json
+        run: |
+          TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          cat > status.json << EOF
+          {
+            "ifastnet": "${{ steps.ping_ifast.outputs.status }}",
+            "alwaysdata": "${{ steps.ping_always.outputs.status }}",
+            "timestamp": "$TIMESTAMP"
+          }
+          EOF
+          cat status.json
+
+      - name: Commit and push
+        run: |
+          git config user.name "MaxChecker Bot"
+          git config user.email "bot@maxchecker.cc.nf"
+          git add status.json
+          git diff --staged --quiet || git commit -m "Update status — $(date -u)"
+          git push
