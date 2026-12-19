@@ -4,135 +4,368 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MaxChecker — Status Hub</title>
-<meta name="description" content="Check MaxChecker status — if the main site is down, go directly to the backup.">
+<meta name="description" content="MaxChecker Status Hub — check if the main site is up, or jump to the backup instantly.">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0c14;
+  --card: #13161f;
+  --card-border: #1e2233;
+  --text: #e4e4e7;
+  --muted: #71717a;
+  --green: #4ade80;
+  --green-bg: #052e16;
+  --orange: #fb923c;
+  --orange-bg: #451a03;
+  --blue: #3b82f6;
+  --blue-glow: rgba(59,130,246,0.3);
+  --amber: #f59e0b;
+}
+
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: #0f1117;
-  color: #e4e4e7;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: 1.5rem;
+  overflow-x: hidden;
 }
+
+/* ===== Background particles ===== */
+.bg-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.bg-glow::before,
+.bg-glow::after {
+  content: '';
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.15;
+  animation: float 20s infinite ease-in-out;
+}
+.bg-glow::before {
+  background: var(--blue);
+  top: -100px;
+  left: -100px;
+}
+.bg-glow::after {
+  background: var(--green);
+  bottom: -100px;
+  right: -100px;
+  animation-delay: -10s;
+}
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(60px, 40px) scale(1.1); }
+  66% { transform: translate(-30px, 60px) scale(0.9); }
+}
+
+/* ===== Marquee ===== */
+.marquee-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(90deg, var(--blue), #6366f1, var(--blue));
+  background-size: 200% 100%;
+  animation: gradientShift 8s linear infinite;
+  padding: 0.6rem 0;
+  overflow: hidden;
+  z-index: 50;
+}
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.marquee-content {
+  display: flex;
+  gap: 3rem;
+  white-space: nowrap;
+  animation: scroll 25s linear infinite;
+}
+@keyframes scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.marquee-content span {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ===== Main card ===== */
 .card {
-  background: #1a1d27;
-  border-radius: 16px;
-  padding: 3rem;
-  max-width: 480px;
+  position: relative;
+  z-index: 1;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 2.5rem 2rem;
+  max-width: 440px;
   width: 100%;
   text-align: center;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  margin-top: 3rem;
+  animation: cardIn 0.8s ease-out;
 }
-h1 {
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(30px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ===== Logo ===== */
+.logo {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--blue), #6366f1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 1.8rem;
-  margin-bottom: 0.5rem;
+  font-weight: 800;
   color: #fff;
+  box-shadow: 0 8px 24px var(--blue-glow);
+  animation: logoPulse 3s infinite ease-in-out;
+}
+@keyframes logoPulse {
+  0%, 100% { box-shadow: 0 8px 24px var(--blue-glow); }
+  50% { box-shadow: 0 8px 40px var(--blue-glow), 0 0 60px rgba(99,102,241,0.2); }
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 0.3rem;
+  letter-spacing: -0.02em;
 }
 .subtitle {
-  color: #71717a;
-  margin-bottom: 2rem;
-  font-size: 0.9rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 1.5rem;
 }
+
+/* ===== Status badge ===== */
 .status-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 1.2rem;
   border-radius: 999px;
   font-size: 0.85rem;
-  font-weight: 600;
-  margin-bottom: 2rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  transition: all 0.5s ease;
 }
-.status-ok { background: #052e16; color: #4ade80; }
-.status-blocked { background: #451a03; color: #fb923c; }
-.status-unknown { background: #27272a; color: #a1a1aa; }
+.status-ok { background: var(--green-bg); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+.status-blocked { background: var(--orange-bg); color: var(--orange); border: 1px solid rgba(251,146,60,0.2); }
+.status-unknown { background: #27272a; color: #a1a1aa; border: 1px solid #3f3f46; }
+
 .dot {
-  width: 8px; height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  animation: pulse 2s infinite;
+  position: relative;
 }
-.dot-green { background: #4ade80; }
-.dot-orange { background: #fb923c; }
-.dot-gray { background: #a1a1aa; }
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0.4;
+  animation: ripple 2s infinite;
 }
-.links {
+@keyframes ripple {
+  0% { transform: scale(1); opacity: 0.4; }
+  100% { transform: scale(2); opacity: 0; }
+}
+.dot-green { background: var(--green); color: var(--green); }
+.dot-orange { background: var(--orange); color: var(--orange); }
+.dot-gray { background: #a1a1aa; color: #a1a1aa; }
+
+/* ===== Domain display (single) ===== */
+.domain-display {
+  margin-bottom: 1.5rem;
+  min-height: 100px;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 0.75rem;
+  transition: all 0.6s ease;
 }
-.btn {
-  display: block;
-  padding: 0.9rem 1.5rem;
-  border-radius: 10px;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.95rem;
-  transition: transform 0.15s, opacity 0.15s;
-}
-.btn:hover { transform: translateY(-1px); opacity: 0.9; }
-.btn-primary {
-  background: #3b82f6;
-  color: #fff;
-}
-.btn-secondary {
-  background: #27272a;
-  color: #e4e4e7;
-  border: 1px solid #3f3f46;
-}
-.btn-backup {
-  background: #f59e0b;
-  color: #000;
-}
-.last-check {
-  margin-top: 1.5rem;
+.domain-label {
   font-size: 0.75rem;
-  color: #52525b;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
 }
-.popup {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.7);
+.domain-url {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  padding: 0.75rem 1.5rem;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--card-border);
+  word-break: break-all;
+  transition: all 0.5s ease;
+}
+.domain-url.primary {
+  border-color: rgba(59,130,246,0.3);
+  background: rgba(59,130,246,0.08);
+}
+.domain-url.backup {
+  border-color: rgba(245,158,11,0.3);
+  background: rgba(245,158,11,0.08);
+}
+.domain-active-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+}
+.tag-online { background: var(--green-bg); color: var(--green); }
+.tag-blocked { background: var(--orange-bg); color: var(--orange); }
+
+/* ===== Fade transition ===== */
+.fade-out { animation: fadeOut 0.4s ease forwards; }
+.fade-in { animation: fadeIn 0.4s ease forwards; }
+@keyframes fadeOut { to { opacity: 0; transform: scale(0.95); } }
+@keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+/* ===== Buttons ===== */
+.btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.9rem 1.5rem;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+  border: none;
 }
-.popup.show {
-  opacity: 1;
-  pointer-events: all;
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--blue), #6366f1);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--blue-glow);
+  margin-bottom: 0.75rem;
 }
-.popup-card {
-  background: #1a1d27;
-  border-radius: 16px;
-  padding: 2rem;
-  max-width: 400px;
-  width: 90%;
+.btn-primary:hover { box-shadow: 0 8px 24px var(--blue-glow); }
+
+.btn-backup {
+  background: linear-gradient(135deg, var(--amber), #f97316);
+  color: #000;
+  box-shadow: 0 4px 16px rgba(245,158,11,0.3);
+  margin-bottom: 0.75rem;
+}
+
+.btn-telegram {
+  background: linear-gradient(135deg, #0088cc, #229ED9);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0,136,204,0.3);
+}
+
+/* ===== Community section ===== */
+.community {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--card-border);
+}
+.community-text {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+  line-height: 1.5;
+}
+.community-text strong {
+  color: var(--text);
+}
+
+/* ===== Last check ===== */
+.last-check {
+  margin-top: 1.25rem;
+  font-size: 0.7rem;
+  color: #52525b;
+}
+
+/* ===== Footer ===== */
+.footer {
+  position: relative;
+  z-index: 1;
+  margin-top: 2rem;
+  font-size: 0.75rem;
+  color: var(--muted);
   text-align: center;
 }
-.popup-card h2 {
-  color: #fb923c;
-  margin-bottom: 1rem;
+.footer a {
+  color: var(--blue);
+  text-decoration: none;
 }
-.popup-card p {
-  color: #a1a1aa;
-  margin-bottom: 1.5rem;
-  font-size: 0.9rem;
+
+/* ===== Responsive ===== */
+@media (max-width: 480px) {
+  .card { padding: 2rem 1.25rem; margin-top: 3.5rem; }
+  h1 { font-size: 1.3rem; }
+  .domain-url { font-size: 0.95rem; padding: 0.6rem 1rem; }
+  .marquee-content span { font-size: 0.75rem; }
+}
+
+@media (max-width: 360px) {
+  .card { padding: 1.5rem 1rem; }
+  .logo { width: 48px; height: 48px; font-size: 1.4rem; }
 }
 </style>
 </head>
 <body>
 
+<div class="bg-glow"></div>
+
+<!-- ===== Marquee bar ===== -->
+<div class="marquee-bar">
+  <div class="marquee-content" id="marquee">
+    <span>🌐 Welcome to MaxChecker Hub</span>
+    <span>📌 Bookmark this page to stay updated on our new domains</span>
+    <span>💬 Join the Telegram community for updates & tips</span>
+    <span>🚀 Fast credit card checker — BIN, LIVE/DEAD, Generator</span>
+    <span>🌐 Welcome to MaxChecker Hub</span>
+    <span>📌 Bookmark this page to stay updated on our new domains</span>
+    <span>💬 Join the Telegram community for updates & tips</span>
+    <span>🚀 Fast credit card checker — BIN, LIVE/DEAD, Generator</span>
+  </div>
+</div>
+
+<!-- ===== Main card ===== -->
 <div class="card">
+  <div class="logo">MC</div>
   <h1>MaxChecker</h1>
   <p class="subtitle">Status Hub — Free Credit Card Checker</p>
 
@@ -141,62 +374,128 @@ h1 {
     <span id="statusText">Checking…</span>
   </div>
 
-  <div class="links">
-    <a href="https://maxchecker.cc.nf/" class="btn btn-primary" id="btnPrimary">
-      🌐 Main Site (iFastNet)
+  <!-- Single domain display -->
+  <div class="domain-display" id="domainDisplay">
+    <span class="domain-label" id="domainLabel">Primary Domain</span>
+    <a href="https://maxchecker.cc.nf/" class="domain-url primary" id="domainUrl" target="_blank">
+      maxchecker.cc.nf
     </a>
-    <a href="https://maxchecker.alwaysdata.net/a/" class="btn btn-secondary" id="btnBackup">
-      🔄 Backup Site (AlwaysData)
+    <span class="domain-active-tag tag-online" id="domainTag">ONLINE</span>
+  </div>
+
+  <!-- Action button -->
+  <a href="https://maxchecker.cc.nf/" class="btn btn-primary" id="btnAction" target="_blank">
+    🌐 Open MaxChecker
+  </a>
+
+  <!-- Community -->
+  <div class="community">
+    <p class="community-text">
+      <strong>📌 Save this page</strong> to get notified about new domains.<br>
+      <strong>💬 Join the community</strong> for updates, tips & new features.
+    </p>
+    <a href="https://t.me/+cy5s4s-Iie45OGNk" class="btn btn-telegram" target="_blank">
+      💬 Join Telegram Community
     </a>
   </div>
 
   <p class="last-check" id="lastCheck">Last check: —</p>
 </div>
 
-<div class="popup" id="popup">
-  <div class="popup-card">
-    <h2>⚠️ Main Site Blocked</h2>
-    <p>MaxChecker (iFastNet) is currently unreachable.<br>Click below to go to the backup site.</p>
-    <a href="https://maxchecker.alwaysdata.net/a/" class="btn btn-backup">
-      🔄 Go to Backup Site
-    </a>
-  </div>
+<div class="footer">
+  MaxChecker Hub — Built with ❤️ — <a href="https://maxchecker.cc.nf/" target="_blank">maxchecker.cc.nf</a>
 </div>
 
 <script>
-(async function() {
-  const badge = document.getElementById('statusBadge');
-  const dot = document.getElementById('statusDot');
-  const text = document.getElementById('statusText');
-  const lastCheck = document.getElementById('lastCheck');
-  const popup = document.getElementById('popup');
-  const btnPrimary = document.getElementById('btnPrimary');
+const PRIMARY_URL = 'https://maxchecker.cc.nf/';
+const BACKUP_URL = 'https://maxchecker.alwaysdata.net/a/';
 
+const badge = document.getElementById('statusBadge');
+const dot = document.getElementById('statusDot');
+const text = document.getElementById('statusText');
+const lastCheck = document.getElementById('lastCheck');
+const domainDisplay = document.getElementById('domainDisplay');
+const domainLabel = document.getElementById('domainLabel');
+const domainUrl = document.getElementById('domainUrl');
+const domainTag = document.getElementById('domainTag');
+const btnAction = document.getElementById('btnAction');
+
+async function checkStatus() {
   try {
     const res = await fetch('status.json?t=' + Date.now());
     const data = await res.json();
-
     const ts = new Date(data.timestamp).toLocaleString();
-    lastCheck.textContent = 'Last check: ' + ts;
 
     if (data.ifastnet === 'ok') {
-      badge.className = 'status-badge status-ok';
-      dot.className = 'dot dot-green';
-      text.textContent = 'Main Site Online';
-      popup.classList.remove('show');
+      // Primary is UP → show primary
+      showPrimary(data);
+      lastCheck.textContent = 'Last check: ' + ts;
     } else {
-      badge.className = 'status-badge status-blocked';
-      dot.className = 'dot dot-orange';
-      text.textContent = 'Main Site Blocked';
-      popup.classList.add('show');
+      // Primary is BLOCKED → show backup
+      showBackup(data);
+      lastCheck.textContent = 'Last check: ' + ts;
     }
   } catch (e) {
     badge.className = 'status-badge status-unknown';
     dot.className = 'dot dot-gray';
     text.textContent = 'Status Unknown';
-    lastCheck.textContent = 'Could not read status.json';
+    lastCheck.textContent = 'Could not reach status server';
   }
-})();
+}
+
+function showPrimary(data) {
+  domainDisplay.classList.add('fade-out');
+  setTimeout(() => {
+    badge.className = 'status-badge status-ok';
+    dot.className = 'dot dot-green';
+    text.textContent = 'Main Site Online';
+
+    domainLabel.textContent = 'Primary Domain';
+    domainUrl.textContent = 'maxchecker.cc.nf';
+    domainUrl.href = PRIMARY_URL;
+    domainUrl.className = 'domain-url primary';
+    domainTag.textContent = 'ONLINE';
+    domainTag.className = 'domain-active-tag tag-online';
+
+    btnAction.href = PRIMARY_URL;
+    btnAction.className = 'btn btn-primary';
+    btnAction.innerHTML = '🌐 Open MaxChecker';
+
+    domainDisplay.classList.remove('fade-out');
+    domainDisplay.classList.add('fade-in');
+    setTimeout(() => domainDisplay.classList.remove('fade-in'), 400);
+  }, 400);
+}
+
+function showBackup(data) {
+  domainDisplay.classList.add('fade-out');
+  setTimeout(() => {
+    badge.className = 'status-badge status-blocked';
+    dot.className = 'dot dot-orange';
+    text.textContent = 'Main Site Blocked';
+
+    domainLabel.textContent = 'Backup Domain (Active)';
+    domainUrl.textContent = 'maxchecker.alwaysdata.net/a/';
+    domainUrl.href = BACKUP_URL;
+    domainUrl.className = 'domain-url backup';
+    domainTag.textContent = 'ACTIVE';
+    domainTag.className = 'domain-active-tag tag-online';
+
+    btnAction.href = BACKUP_URL;
+    btnAction.className = 'btn btn-backup';
+    btnAction.innerHTML = '🔄 Open Backup Site';
+
+    domainDisplay.classList.remove('fade-out');
+    domainDisplay.classList.add('fade-in');
+    setTimeout(() => domainDisplay.classList.remove('fade-in'), 400);
+  }, 400);
+}
+
+// Initial check
+checkStatus();
+
+// Re-check every 60 seconds (in case the page stays open)
+setInterval(checkStatus, 60000);
 </script>
 
 </body>
